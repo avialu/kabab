@@ -100,6 +100,12 @@ export interface TranslationKeys {
     playerLanguageLabel: string;
   };
 
+  language: {
+    personal: string;
+    usingDefault: string;
+    useDefault: string;
+  };
+
   // Deck Uploader
   upload: {
     gettingPhotos: string;
@@ -334,6 +340,7 @@ export interface TranslationKeys {
 
   // Error Messages
   errors: {
+    kicked: string;
     nameTaken: string;
     connectionLost: string;
     uploadFailed: string;

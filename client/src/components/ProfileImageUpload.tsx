@@ -1,5 +1,6 @@
 import { handleImageUploadEvent } from "../utils/imageResize";
 import { Button } from "./ui";
+import type { TranslateFunction } from "../i18n";
 
 interface ProfileImageUploadProps {
   imageUrl: string | null;
@@ -7,6 +8,7 @@ interface ProfileImageUploadProps {
   onRemove: () => void;
   playerColor: string;
   size?: "small" | "large";
+  t: TranslateFunction;
 }
 
 export function ProfileImageUpload({
@@ -15,12 +17,13 @@ export function ProfileImageUpload({
   onRemove,
   playerColor,
   size = "small",
+  t,
 }: ProfileImageUploadProps) {
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     handleImageUploadEvent(
       event,
       onUpload,
-      () => alert("Failed to process image. Please try another image.")
+      () => alert(t("errors.uploadFailed"))
     );
   };
 

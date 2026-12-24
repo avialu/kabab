@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { computeImageHash } from "../utils/imageHash";
+import { createTranslationFunction, getLanguage } from "../i18n";
 import { Socket } from "socket.io-client";
 import { storage, getClientSecret } from "../utils/storage";
 
@@ -86,7 +87,9 @@ export function useGameState(socket: Socket | null) {
     // Track active error dismiss timeout to clean up on unmount
     let errorDismissTimeout: NodeJS.Timeout | null = null;
 
+    let roomLanguage: RoomState["language"] | null = null;
     listen("roomState", (state: RoomState) => {
+      roomLanguage = state.language;
       setRoomState((prevState) => {
         // The server leaves the images out during a game: keep the ones we have.
         // While the deck is being built, an empty list means an empty deck.
@@ -184,9 +187,8 @@ export function useGameState(socket: Socket | null) {
     listen("permissionError", handleError);
     listen("rateLimitError", handleError);
 
-    listen("kicked", (data: { message: string }) => {
-      // Show alert to user
-      alert(data.message);
+    listen("kicked", () => {
+      alert(createTranslationFunction(getLanguage(roomLanguage))("errors.kicked"));
 
       // Clear all local storage to prevent auto-reconnect
       storage.clientId.remove();

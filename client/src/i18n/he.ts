@@ -98,6 +98,12 @@ export const he: TranslationKeys = {
     playerLanguageLabel: "שפה",
   },
 
+  language: {
+    personal: "בחירה אישית",
+    usingDefault: "כמו שפת המשחק",
+    useDefault: "חזרה לשפת המשחק",
+  },
+
   // Deck Uploader
   upload: {
     gettingPhotos: "מביא את התמונות מהטלפון…",
@@ -319,7 +325,7 @@ export const he: TranslationKeys = {
     makeAdminMessage: "להפוך את {name} למנהל? אתה תהפוך לשחקן רגיל.",
     logoutWarningTitle: "אזהרת התנתקות",
     logoutWarningMessage:
-      "יש לך {count} תמונות שהועלו בחפיסה. אם תתנתק, התמונות האלה יוסרו לצמיתות מהמשחק. האם אתה בטוח שברצונך להתנתק?",
+      "יש לך {count} תמונות שהועלו בחפיסה. אם תתנתק, התמונות יעברו למנהל ויישארו בחפיסה. האם אתה בטוח שברצונך להתנתק?",
     deleteImageTitle: "מחק תמונה",
     deleteImageMessage: "האם אתה בטוח שברצונך למחוק תמונה זו מהחפיסה?",
     forcePhaseTitle: "המשך בכפייה",
@@ -335,6 +341,7 @@ export const he: TranslationKeys = {
 
   // Error Messages
   errors: {
+    kicked: "המנהל הוציא אותך מהמשחק.",
     nameTaken: "השם הזה תפוס. אנא בחר שם אחר.",
     connectionLost: "החיבור אבד. מנסה להתחבר מחדש...",
     uploadFailed: "העלאת התמונה נכשלה. אנא נסה שוב.",

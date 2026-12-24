@@ -154,6 +154,22 @@ export function UnifiedGamePage({
     onConfirm: () => {},
   });
 
+  // How much room the floating buttons take, so the board can end above them.
+  // Kept while a panel hides the buttons: the board shouldn't move behind it.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const buttonsObserver = useRef<ResizeObserver | null>(null);
+  const buttonsRef = useCallback((buttons: HTMLDivElement | null) => {
+    buttonsObserver.current?.disconnect();
+    if (!buttons) return;
+    buttonsObserver.current = new ResizeObserver(() =>
+      pageRef.current?.style.setProperty(
+        "--floating-buttons-height",
+        `${buttons.offsetHeight}px`
+      )
+    );
+    buttonsObserver.current.observe(buttons);
+  }, []);
+
   // Loading states for actions
   const [isJoining, setIsJoining] = useState(false);
   const [isJoiningSpectator, setIsJoiningSpectator] = useState(false);
@@ -590,10 +606,8 @@ export function UnifiedGamePage({
     if (imageCount > 0) {
       setConfirmModal({
         isOpen: true,
-        title: "⚠️ Logout Warning",
-        message: `You have ${imageCount} uploaded image${
-          imageCount !== 1 ? "s" : ""
-        } in the deck. If you logout, these images will be permanently removed from the game. Are you sure you want to logout?`,
+        title: `⚠️ ${t("confirm.logoutWarningTitle")}`,
+        message: t("confirm.logoutWarningMessage", { count: imageCount }),
         onConfirm: performLogout,
       });
     } else {
@@ -617,7 +631,7 @@ export function UnifiedGamePage({
     );
 
     if (nameTaken) {
-      alert("This name is already taken. Please choose a different name.");
+      alert(t("errors.nameTaken"));
       return;
     }
 
@@ -642,8 +656,8 @@ export function UnifiedGamePage({
 
     setConfirmModal({
       isOpen: true,
-      title: "Kick Player",
-      message: `Kick ${targetPlayer.name}? Their images will be transferred to you.`,
+      title: t("confirm.kickPlayerTitle"),
+      message: t("confirm.kickPlayerMessage", { name: targetPlayer.name }),
       onConfirm: () => {
         if (socket) {
           socket.emit("adminKickPlayer", { targetPlayerId });
@@ -660,8 +674,8 @@ export function UnifiedGamePage({
 
     setConfirmModal({
       isOpen: true,
-      title: "Make Admin",
-      message: `Make ${targetPlayer.name} the admin? You will become a regular player.`,
+      title: t("confirm.makeAdminTitle"),
+      message: t("confirm.makeAdminMessage", { name: targetPlayer.name }),
       onConfirm: () => {
         if (socket) {
           socket.emit("adminPromotePlayer", { targetPlayerId });
@@ -884,6 +898,7 @@ export function UnifiedGamePage({
                   onRemove={() => setProfileImage(null)}
                   playerColor={joinScreenColor}
                   size="large"
+                  t={t}
                 />
                 <p className="join-profile-hint">{t("join.addPhoto")}</p>
               </div>
@@ -931,7 +946,7 @@ export function UnifiedGamePage({
 
   // BOARD VIEW (after joining - always shows board)
   return (
-    <div className="unified-game-page game-state">
+    <div className="unified-game-page game-state" ref={pageRef}>
       {/* Connection Status Banner */}
       {!isDemoMode && (
         <ConnectionStatus
@@ -970,7 +985,7 @@ export function UnifiedGamePage({
 
       {/* Floating Action Buttons - For Players (not spectators) */}
       {isJoined && !isSpectator && !showModal && (
-        <div className="floating-buttons-container">
+        <div className="floating-buttons-container" ref={buttonsRef}>
           {/* Hidden file input for upload */}
           <input
             ref={floatingUploadRef}
@@ -1160,7 +1175,7 @@ export function UnifiedGamePage({
 
       {/* Floating Action Buttons - For Spectators (only in deck building) */}
       {isJoined && isSpectator && !isInGame && !showModal && (
-        <div className="floating-buttons-container">
+        <div className="floating-buttons-container" ref={buttonsRef}>
           {/* QR Button for spectators - toggle */}
           <button
             className={`floating-action-button qr-button ${
@@ -1379,7 +1394,8 @@ export function UnifiedGamePage({
         isOpen={confirmModal.isOpen}
         title={confirmModal.title}
         message={confirmModal.message}
-        confirmText="Confirm"
+        confirmText={t("common.confirm")}
+        cancelText={t("common.cancel")}
         confirmVariant="success"
         onConfirm={confirmModal.onConfirm}
         onCancel={() => setConfirmModal({ ...confirmModal, isOpen: false })}

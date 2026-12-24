@@ -195,6 +195,7 @@ export function AdminSettingsModal(props: AdminSettingsModalProps) {
                     roomState.boardPattern === "snake" ? "primary" : "secondary"
                   }
                   size="small"
+                  aria-pressed={roomState.boardPattern === "snake"}
                   onClick={() => onSetBoardPattern("snake")}
                 >
                   🐍 {t("lobby.patternSnake")}
@@ -204,6 +205,7 @@ export function AdminSettingsModal(props: AdminSettingsModalProps) {
                     roomState.boardPattern === "spiral" ? "primary" : "secondary"
                   }
                   size="small"
+                  aria-pressed={roomState.boardPattern === "spiral"}
                   onClick={() => onSetBoardPattern("spiral")}
                 >
                   🐌 {t("lobby.patternSpiral")}
@@ -274,6 +276,7 @@ export function AdminSettingsModal(props: AdminSettingsModalProps) {
                         roomState.winTarget === target ? "primary" : "secondary"
                       }
                       size="small"
+                      aria-pressed={roomState.winTarget === target}
                       onClick={() => handleWinTargetChange(target)}
                       title={wouldEndGame ? t("adminSettings.wouldEndGame") : undefined}
                     >
@@ -319,6 +322,7 @@ export function AdminSettingsModal(props: AdminSettingsModalProps) {
                 value={roomState.language}
                 onChange={onSetLanguage}
                 isAdmin={true}
+                t={t}
               />
             </div>
           </>
@@ -355,6 +359,7 @@ export function AdminSettingsModal(props: AdminSettingsModalProps) {
               }}
               roomDefault={roomState.language}
               isAdmin={false}
+              t={t}
               showOverrideToggle={true}
               hasOverride={hasPlayerLanguageOverride()}
               onClearOverride={() => {

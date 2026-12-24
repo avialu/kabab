@@ -97,7 +97,7 @@ export function GameBoard({
     revealModalOpen,
   ]);
 
-  // Measure container on mount and after a brief delay (for layout settle)
+  // Measure the container, and again whenever its size changes
   useEffect(() => {
     const measureContainer = () => {
       if (svgContainerRef.current) {
@@ -107,15 +107,10 @@ export function GameBoard({
     };
 
     measureContainer();
-    // Measure again after layout settles
-    const timeout = setTimeout(measureContainer, 100);
-
-    window.addEventListener("resize", measureContainer);
-
-    return () => {
-      window.removeEventListener("resize", measureContainer);
-      clearTimeout(timeout);
-    };
+    // Also when only the board changes size (the buttons below it wrap)
+    const observer = new ResizeObserver(measureContainer);
+    if (svgContainerRef.current) observer.observe(svgContainerRef.current);
+    return () => observer.disconnect();
   }, []);
 
   // Calculate viewBox dynamically to match container aspect ratio exactly
@@ -336,6 +331,39 @@ export function GameBoard({
   };
 
   const tokenSize = calculateTokenSize();
+
+  /**
+   * Where a token goes when several players share a square: side by side in
+   * rows, shrunk to fit the square's own area, and kept inside the board.
+   */
+  const tokenRadius = tokenSize * scaleFactor;
+  const squareGap = pathPositions.length < 2
+    ? tokenRadius * 4
+    : Math.min(
+        ...pathPositions
+          .slice(1)
+          .map((p, i) => Math.hypot(p.x - pathPositions[i].x, p.y - pathPositions[i].y))
+      );
+  const placeToken = (square: { x: number; y: number }, index: number, count: number) => {
+    const cols = count <= 2 ? count : Math.ceil(Math.sqrt(count));
+    const rows = Math.ceil(count / cols);
+    const border = 0.25 * scaleFactor; // half the white outline
+    const r = Math.min(tokenRadius, (squareGap * 0.96) / (2 * cols) - border);
+    const step = 2 * (r + border);
+    const clamp = (v: number, half: number, max: number) =>
+      Math.min(Math.max(v, half), max - half);
+    const centerX = clamp(square.x, (cols * step) / 2, viewBoxWidth);
+    const centerY = clamp(
+      square.y - 5 * scaleFactor - ((rows - 1) * step) / 2,
+      (rows * step) / 2,
+      viewBoxHeight
+    );
+    return {
+      x: centerX + ((index % cols) - (cols - 1) / 2) * step,
+      y: centerY + (Math.floor(index / cols) - (rows - 1) / 2) * step,
+      scale: tokenRadius ? r / tokenRadius : 1, // 0 until the board is measured
+    };
+  };
 
   // Get player color
   const getPlayerColor = (playerId: string) => {
@@ -629,13 +657,11 @@ export function GameBoard({
             const positionIndex = playersAtSamePosition.findIndex(
               (p) => p.id === player.id
             );
-            const offsetX =
-              (positionIndex * 2.5 -
-                (playersAtSamePosition.length - 1) * 1.25) *
-              scaleFactor;
-
-            const tokenX = position.x + offsetX;
-            const tokenY = position.y - 5 * scaleFactor;
+            const token = placeToken(
+              position,
+              positionIndex,
+              playersAtSamePosition.length
+            );
 
             // Check if this is the current player's token (editable)
             const isCurrentPlayer = player.id === playerId;
@@ -658,7 +684,7 @@ export function GameBoard({
                   {player.tokenImage ? (
                     /* Token with custom image */
                     <g
-                      transform={`translate(${tokenX}, ${tokenY})`}
+                      transform={`translate(${token.x}, ${token.y}) scale(${token.scale})`}
                       className="player-token-group"
                     >
                       <g
@@ -687,7 +713,7 @@ export function GameBoard({
                   ) : (
                     /* Token with color fallback and name initials */
                     <g
-                      transform={`translate(${tokenX}, ${tokenY})`}
+                      transform={`translate(${token.x}, ${token.y}) scale(${token.scale})`}
                       className="player-token-group"
                     >
                       <circle
@@ -714,9 +740,9 @@ export function GameBoard({
                   )}
                   {roomState.storytellerId === player.id && (
                     <text
-                      x={tokenX}
-                      y={tokenY + 0.5 * scaleFactor}
-                      fontSize={3 * scaleFactor}
+                      x={token.x}
+                      y={token.y}
+                      fontSize={3 * scaleFactor * token.scale}
                       textAnchor="middle"
                       dominantBaseline="middle"
                       style={{ pointerEvents: "none" }}
