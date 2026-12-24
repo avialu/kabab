@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { ScoringEngine } from "../game/ScoringEngine";
 
-// Client file. The path is a variable so the server build doesn't compile it.
-const clientFile = "../../../client/src/utils/roundScore";
+// Client file. The path is a variable so the server build doesn't compile it, and a
+// full URL because Vitest can't resolve a relative path that it only sees at run time.
+const clientFile = new URL("../../../client/src/utils/roundScore.ts", import.meta.url).href;
 const { explainRound } = await import(/* @vite-ignore */ clientFile);
 
 describe("results screen explanation", () => {

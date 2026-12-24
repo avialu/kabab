@@ -29,7 +29,7 @@ The full rules are in [docs/game-rules.md](docs/game-rules.md).
 
 ## Run it
 
-You need Node.js 22 or later.
+You need Node.js 22.12 or later.
 
 **On your home network:**
 
@@ -54,6 +54,8 @@ npm test                    # about two minutes, includes a full 20-player game
 npm run build:cloudflare
 npm run typecheck:worker
 ```
+
+GitHub runs the same checks on every pull request and on every push to `main` (`.github/workflows/checks.yml`).
 
 ## Built with
 

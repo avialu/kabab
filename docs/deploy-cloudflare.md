@@ -71,6 +71,9 @@ players, images and saved state. Rooms don't affect each other.
 5. Same place, another **Secret**: `CREATOR_PASSWORD` = the password you give friends who may
    create games → Deploy.
 
+Cloudflare deploys every push to `main` and doesn't wait for the GitHub checks, so merge a pull
+request only after its checks pass.
+
 Everything used (Workers, Workers Assets, SQLite Durable Objects) is on the Workers Free plan.
 
 ## Local testing of the online version
