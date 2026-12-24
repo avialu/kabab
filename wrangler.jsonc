@@ -2,13 +2,15 @@
 // Local/LAN play (npm run dev / npm start) does not use this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Must match the Worker name in the Cloudflare dashboard
-  "name": "kabab",
+  // The Worker this repository deploys to. The name is also part of the address, and the
+  // games, base deck and secrets belong to it: changing it creates a new, empty Worker.
+  // The live one keeps the name it was created with. In your own copy, choose any name.
+  "name": "dixit",
   "main": "worker/src/index.ts",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  // Turn off *-kabab.<subdomain>.workers.dev preview URLs
+  // Turn off *-<name>.<subdomain>.workers.dev preview URLs
   "preview_urls": false,
   "assets": {
     // Built by: npm run build:cloudflare

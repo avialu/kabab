@@ -60,7 +60,8 @@ players, images and saved state. Rooms don't affect each other.
 ## Cloudflare setup (once)
 
 1. Workers & Pages → Create → Continue with GitHub → choose your copy of this repo.
-2. Project name: `kabab` (must match `name` in `wrangler.jsonc`).
+2. Project name: choose one, and set the same `name` in `wrangler.jsonc`. It becomes part of the
+   address. Changing it later creates a new Worker without the games, base deck and secrets.
 3. Build command: `npm run build:cloudflare` · Deploy command: `npx wrangler deploy`.
 4. After the first deploy: Worker → Settings → Variables and Secrets → Add →
    type **Secret**, name `HOST_PASSWORD`, value = your owner password → Deploy.

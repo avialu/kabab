@@ -11,6 +11,10 @@ A multiplayer card game for phones. Start with `README.md` and `docs/architectur
 - `npm test` (about two minutes), `npm run build:cloudflare` and `npm run typecheck:worker`.
 - UI change: look at it at phone size, in Hebrew (right to left) and English.
 
+## Deploy
+- Every push to `main` goes live through Cloudflare Workers Builds, possibly in the middle of someone's game.
+- The live Worker is still named `dixit`. Don't rename it in `wrangler.jsonc`: a new name creates an empty Worker without the games, base deck and secrets.
+
 ## Rules
 - Use only features of the Workers Free plan.
 - No passwords or keys in code, commits or logs. They are Cloudflare secrets.
