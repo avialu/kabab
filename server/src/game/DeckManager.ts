@@ -147,6 +147,16 @@ export class DeckManager {
     return cards;
   }
 
+  deleteImagesOf(playerId: string): number {
+    if (this.locked) {
+      throw new Error("Cannot delete images: deck is locked");
+    }
+    const before = this.deck.length;
+    this.deck = this.deck.filter((c) => c.uploadedBy !== playerId);
+    this.imageCountByPlayer.set(playerId, 0);
+    return before - this.deck.length;
+  }
+
   deleteImage(cardId: string, playerId: string): boolean {
     if (this.locked) {
       throw new Error("Cannot delete image: deck is locked");

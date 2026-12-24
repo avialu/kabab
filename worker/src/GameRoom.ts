@@ -701,7 +701,7 @@ export class GameRoom extends DurableObject<Env> {
       return;
     }
 
-    if (event === "deleteImage" || event === "adminNewDeck" || event === "adminResetGame") {
+    if (event === "deleteImage" || event === "deleteMyImages" || event === "adminNewDeck" || event === "adminResetGame") {
       this.gcRequested = true;
     }
 

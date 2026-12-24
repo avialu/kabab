@@ -12,6 +12,8 @@ export interface UploadState {
   added: number;
   duplicates: number;
   failed: number;
+  tooBig: number;
+  unsupported: number;
   tooMany: number;
 }
 
@@ -22,6 +24,8 @@ const IDLE: UploadState = {
   added: 0,
   duplicates: 0,
   failed: 0,
+  tooBig: 0,
+  unsupported: 0,
   tooMany: 0,
 };
 const PARALLEL_UPLOADS = 3;
@@ -100,7 +104,9 @@ export function useImageUpload({
         });
 
         const ready = prepared.filter((r) => !r.error && r.imageData);
-        result.failed = prepared.length - ready.length;
+        result.tooBig = prepared.filter((r) => r.problem === "tooBig").length;
+        result.unsupported = prepared.filter((r) => r.problem === "unsupported").length;
+        result.failed = prepared.length - ready.length - result.tooBig - result.unsupported;
         result.done = 0;
         result.total = ready.length;
         show("uploading");
@@ -137,7 +143,7 @@ export function useImageUpload({
         busy.current = false;
         show("done");
         // A clean upload closes by itself; problems stay until dismissed
-        if (!result.failed && !result.tooMany) {
+        if (!result.failed && !result.tooBig && !result.unsupported && !result.tooMany) {
           doneTimer.current = setTimeout(() => setState(IDLE), DONE_VISIBLE_MS);
         }
       }

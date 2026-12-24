@@ -109,6 +109,8 @@ export const en: TranslationKeys = {
     added: "{count} photos added to the deck",
     duplicates: "{count} were already in the deck",
     failed: "{count} couldn't be uploaded",
+    tooBig: "{count} not added: the photo is too big",
+    unsupported: "{count} not added: only JPEG, PNG, WebP and GIF work",
     tooMany: "{count} not added: you reached the maximum",
     nothing: "No photos were added",
     cancel: "Cancel",

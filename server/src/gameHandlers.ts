@@ -67,6 +67,38 @@ export function attachGameHandlers(
   // Map socket.id to clientId
   const socketToClient = new Map<string, string>();
 
+  // Secret each socket presented, to tell apart sockets using the same clientId
+  const socketSecrets = new Map<string, string | undefined>();
+
+  /**
+   * Let a socket act as this clientId. Client ids are visible to everyone in
+   * the room, so a player's seat also needs the secret their browser sent when
+   * it joined. Seats without one (saved before secrets existed) take the first
+   * secret they get.
+   */
+  function claimClientId(socketId: string, clientId: string, secret?: string): void {
+    const player = gameManager.getPlayer(clientId);
+    if (player?.secret && player.secret !== secret) {
+      throw new PermissionError("This seat belongs to another player");
+    }
+    if (player && secret) player.secret = secret;
+    if (player) {
+      // Someone may have registered this id while the seat was empty
+      for (const [otherId, otherClient] of socketToClient.entries()) {
+        if (otherClient === clientId && socketSecrets.get(otherId) !== secret) {
+          socketToClient.delete(otherId);
+        }
+      }
+    }
+    socketSecrets.set(socketId, secret);
+    socketToClient.set(socketId, clientId);
+  }
+
+  function isClientConnected(clientId: string): boolean {
+    for (const id of socketToClient.values()) if (id === clientId) return true;
+    return false;
+  }
+
   // Disconnect grace period timers - gives players 5 seconds to reconnect
   const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const DISCONNECT_GRACE_PERIOD = 5000; // 5 seconds
@@ -293,6 +325,13 @@ export function attachGameHandlers(
     // Add server URL for QR code
     roomState.serverUrl = getServerUrl();
     options.decorateRoomState?.(roomState);
+    if (roomState.phase === "VOTING") {
+      // Whose card is whose stays secret until the reveal (the order they were
+      // played in gives it away too)
+      roomState.revealedCards = roomState.revealedCards
+        .map((card) => ({ ...card, playerId: "" }))
+        .sort((a, b) => a.position - b.position);
+    }
     io.emit("roomState", roomState);
   }
 
@@ -320,7 +359,8 @@ export function attachGameHandlers(
     socket.on("reconnect", (data) => {
       try {
         const parsed = reconnectSchema.parse(data);
-        const { clientId } = parsed;
+        const { clientId, secret } = parsed;
+        claimClientId(socket.id, clientId, secret);
 
         // Cancel any pending disconnect timer for this client
         const existingTimer = disconnectTimers.get(clientId);
@@ -337,8 +377,7 @@ export function attachGameHandlers(
         const isSpectator = !player;
 
         if (isSpectator) {
-          // Spectator reconnection - just re-register the socket
-          socketToClient.set(socket.id, clientId);
+          // Spectator reconnection - the socket is registered above
           logger.info("Spectator reconnected", {
             clientId,
             socketId: socket.id,
@@ -348,8 +387,7 @@ export function attachGameHandlers(
           broadcastRoomState();
           socket.emit("reconnectSuccess", { playerId: clientId });
         } else {
-          // Player reconnection - verify player exists and mark as connected
-          socketToClient.set(socket.id, clientId);
+          // Player reconnection - mark as connected
           player.reconnect(); // Mark player as connected
           restoreAdminIfReturning(clientId);
 
@@ -410,15 +448,17 @@ export function attachGameHandlers(
 
     socket.on("join", (data) => {
       try {
-        const { name, clientId } = joinSchema.parse(data);
+        const { name, clientId, secret } = joinSchema.parse(data);
 
+        // An existing seat is checked before anything about it changes
+        if (gameManager.getPlayer(clientId)) claimClientId(socket.id, clientId, secret);
         const player = gameManager.addPlayer(
           name,
           clientId,
           socket.data?.isHost !== false
         );
         restoreAdminIfReturning(clientId);
-        socketToClient.set(socket.id, clientId);
+        claimClientId(socket.id, clientId, secret);
 
         logger.playerAction(clientId, "joined game", { name });
 
@@ -436,10 +476,10 @@ export function attachGameHandlers(
     socket.on("joinSpectator", (data) => {
       try {
         const parsed = joinSpectatorSchema.parse(data);
-        const { clientId } = parsed;
+        const { clientId, secret } = parsed;
 
         // Register the spectator's socket with their actual clientId
-        socketToClient.set(socket.id, clientId);
+        claimClientId(socket.id, clientId, secret);
 
         logger.info("Spectator joined", { clientId });
 
@@ -613,6 +653,15 @@ export function attachGameHandlers(
 
         // No roomState broadcast needed - imageDeleted provides all necessary info
         // This reduces network traffic during bulk deletions
+      });
+    });
+
+    // One message for all of them: one message per image would hit the rate limit
+    socket.on("deleteMyImages", () => {
+      withClientId(socket, (clientId) => {
+        const deleted = gameManager.deleteImagesOf(clientId);
+        logger.playerAction(clientId, "deleted all their images", { deleted });
+        if (deleted > 0) broadcastRoomState();
       });
     });
 
@@ -959,7 +1008,13 @@ export function attachGameHandlers(
 
     socket.on("disconnect", () => {
       const clientId = socketToClient.get(socket.id);
-      if (clientId) {
+      socketToClient.delete(socket.id);
+      socketSecrets.delete(socket.id);
+      socketEventCounts.delete(socket.id);
+      lastRateLimitWarning.delete(socket.id);
+      // After a network change the phone is often back on a new connection
+      // before the old one closes: the player is still here
+      if (clientId && !isClientConnected(clientId)) {
         // Check if this player was admin before marking as disconnected
         const player = gameManager.getPlayer(clientId);
         const wasAdmin = player?.isAdmin || false;
@@ -976,23 +1031,10 @@ export function attachGameHandlers(
         // Mark player as disconnected immediately
         gameManager.removePlayer(clientId);
 
-        // Clean up socket tracking immediately
-        socketToClient.delete(socket.id);
-        socketEventCounts.delete(socket.id);
-        lastRateLimitWarning.delete(socket.id);
-
         // Set a timer to fully remove player if they don't reconnect
         const timer = setTimeout(() => {
           // Check if player reconnected (would have a new socket mapping)
-          let hasReconnected = false;
-          for (const [_, cId] of socketToClient.entries()) {
-            if (cId === clientId) {
-              hasReconnected = true;
-              break;
-            }
-          }
-
-          if (!hasReconnected) {
+          if (!isClientConnected(clientId)) {
             logger.info("Grace period expired - player did not reconnect", {
               clientId,
               wasAdmin,

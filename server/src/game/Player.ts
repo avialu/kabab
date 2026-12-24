@@ -9,6 +9,8 @@ export class Player implements IPlayer {
   score: number;
   tokenImage: string | null;
   lastSeen: number; // Timestamp for cleanup
+  /** Proves a connection belongs to this player. Never sent to clients. */
+  secret: string | null = null;
 
   constructor(id: string, name: string, isAdmin: boolean = false) {
     this.id = id;

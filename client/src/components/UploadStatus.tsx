@@ -22,9 +22,11 @@ export function UploadStatus({
       state.added > 0 && t("upload.added", { count: state.added }),
       state.duplicates > 0 && t("upload.duplicates", { count: state.duplicates }),
       state.failed > 0 && t("upload.failed", { count: state.failed }),
+      state.tooBig > 0 && t("upload.tooBig", { count: state.tooBig }),
+      state.unsupported > 0 && t("upload.unsupported", { count: state.unsupported }),
       state.tooMany > 0 && t("upload.tooMany", { count: state.tooMany }),
     ].filter(Boolean) as string[];
-    const ok = state.failed === 0 && state.tooMany === 0;
+    const ok = !state.failed && !state.tooBig && !state.unsupported && !state.tooMany;
     return createPortal(
       <div className={`upload-toast ${ok ? "ok" : "warn"}`} role="status" onClick={onDismiss}>
         <span aria-hidden>{ok ? "✓" : "!"}</span>

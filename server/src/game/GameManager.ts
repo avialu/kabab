@@ -606,6 +606,11 @@ export class GameManager {
     return this.deckManager.deleteImage(cardId, playerId);
   }
 
+  /** Delete every image this player uploaded. Returns how many. */
+  deleteImagesOf(playerId: string): number {
+    return this.deckManager.deleteImagesOf(playerId);
+  }
+
   getDeckSize(): number {
     return this.deckManager.getDeckSize();
   }

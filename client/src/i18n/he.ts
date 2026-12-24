@@ -108,6 +108,8 @@ export const he: TranslationKeys = {
     added: "נוספו {count} תמונות לחפיסה",
     duplicates: "{count} כבר היו בחפיסה",
     failed: "{count} לא הצליחו לעלות",
+    tooBig: "{count} לא נוספו, התמונה גדולה מדי",
+    unsupported: "{count} לא נוספו, אפשר רק JPEG, PNG, WebP ו-GIF",
     tooMany: "{count} לא נוספו, הגעת למקסימום",
     nothing: "לא נוספו תמונות",
     cancel: "ביטול",
