@@ -6,6 +6,8 @@ export default defineConfig({
   build: {
     outDir: '../server/public',
     emptyOutDir: true,
+    // Keep older phones working: Vite's own default drops them with each major version
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
   },
   server: {
     proxy: {

@@ -9,6 +9,7 @@ A multiplayer card game for phones. Start with `README.md` and `docs/architectur
 
 ## Check
 - `npm test` (about two minutes), `npm run build:cloudflare` and `npm run typecheck:worker`.
+- GitHub runs these on every pull request (`.github/workflows/checks.yml`). Merge only when they pass: Cloudflare deploys `main` without waiting for them.
 - UI change: look at it at phone size, in Hebrew (right to left) and English.
 
 ## Deploy
