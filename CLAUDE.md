@@ -1,0 +1,23 @@
+# Kabab: instructions for coding agents
+
+A multiplayer card game for phones. Start with `README.md` and `docs/architecture.md`.
+
+## Where things live
+- `server/src/game/`, `server/src/gameHandlers.ts`: game logic, shared by the home-network and online versions.
+- `worker/src/`: the online server (Durable Objects `GameRoom`, `BaseDeck`).
+- `client/src/`: React client. Texts in `client/src/i18n/`: update `he.ts` and `en.ts` together.
+
+## Check
+- `npm test` (about two minutes), `npm run build:cloudflare` and `npm run typecheck:worker`.
+- UI change: look at it at phone size, in Hebrew (right to left) and English.
+
+## Rules
+- Use only features of the Workers Free plan.
+- No passwords or keys in code, commits or logs. They are Cloudflare secrets.
+- Players' images are private. Never commit them.
+- Work on a branch with a pull request, and update the docs in the same one.
+
+## Product decisions
+- A game exists only from when someone creates it until it is closed. One game per host, rematch in the same room.
+- Joining needs the room's invitation link. Creating needs a password.
+- The base deck fills in missing images at game start, with a note to the players.

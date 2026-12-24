@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kabab" />
+    <meta name="theme-color" content="#1a1a2e" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <title>Kabab Game</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!--
+      If the app fails to start (a script blocked by the network, a browser
+      error...), show what happened instead of a blank white page.
+    -->
+    <script>
+      (function () {
+        var errors = [];
+        function note(msg) { if (msg && errors.length < 5) errors.push(String(msg)); }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && (t.src || t.href)) note('Could not load: ' + (t.src || t.href));
+          else note(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+          show();
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          note('Unhandled: ' + (e.reason && (e.reason.message || e.reason)));
+        });
+        function show() {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0 || !errors.length) return;
+          root.innerHTML =
+            '<div style="font-family:-apple-system,system-ui,sans-serif;color:#eee;background:#1e1e2e;min-height:100vh;padding:32px 20px;box-sizing:border-box">' +
+            '<h2 style="margin:0 0 12px">The game did not load</h2>' +
+            '<p style="opacity:.8;margin:0 0 16px">Try another network (Wi-Fi / mobile data), then reload. If it still fails, send a screenshot of this page.</p>' +
+            '<button onclick="location.reload()" style="font-size:17px;padding:10px 18px;border-radius:10px;border:0;background:#e39f3b;color:#fff">Reload</button>' +
+            '<pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;opacity:.75;margin-top:20px"></pre></div>';
+          root.querySelector('pre').textContent = errors.join('\n') + '\n' + navigator.userAgent;
+        }
+        // Nothing rendered after a while (e.g. the script never arrived)
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.childElementCount === 0) { note('Nothing rendered after 10 s'); show(); }
+        }, 10000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

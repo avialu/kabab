@@ -1,0 +1,4 @@
+# Never publish these from the built client folder
+.DS_Store
+*.map
+.assetsignore

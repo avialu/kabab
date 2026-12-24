@@ -1,0 +1,38 @@
+// Cloudflare Workers configuration for the online version of the game.
+// Local/LAN play (npm run dev / npm start) does not use this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker name in the Cloudflare dashboard
+  "name": "kabab",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Turn off *-kabab.<subdomain>.workers.dev preview URLs
+  "preview_urls": false,
+  "assets": {
+    // Built by: npm run build:cloudflare
+    "directory": "./server/public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/ws", "/ws/*", "/img/*", "/lib/*", "/api/*", "/ping"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "GAME_ROOM", "class_name": "GameRoom" },
+      { "name": "BASE_DECK", "class_name": "BaseDeck" }
+    ]
+  },
+  "migrations": [
+    // SQLite-backed Durable Objects are available on the Workers Free plan
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
+    // Permanent base deck shared by all games
+    { "tag": "v2", "new_sqlite_classes": ["BaseDeck"] }
+  ],
+  // Password attempts per IP address (worker/src/passwordLimit.ts)
+  "ratelimits": [
+    { "name": "PASSWORD_LIMITER", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (set in the dashboard, never in this file): HOST_PASSWORD, CREATOR_PASSWORD
+}

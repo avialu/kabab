@@ -1,0 +1,18 @@
+node_modules/
+dist/
+server/public/
+*.log
+.DS_Store
+.env
+.vscode
+.idea
+
+# Image folders
+server/default-images/
+img/
+images/
+
+
+# Cloudflare (wrangler) local state and secrets
+.wrangler/
+.dev.vars

@@ -1,0 +1,25 @@
+{
+  "name": "kabab",
+  "version": "1.0.1",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm start -w server",
+    "test": "npm test -w server",
+    "build:cloudflare": "VITE_TRANSPORT=ws npm run build -w client",
+    "dev:cloudflare": "npm run build:cloudflare && wrangler dev",
+    "typecheck:worker": "tsc -p worker/tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "concurrently": "^8.2.2",
+    "wrangler": "^4.171.0"
+  }
+}
