@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { computeImageHash } from "../utils/imageHash";
 import { Socket } from "socket.io-client";
-import { storage } from "../utils/storage";
+import { storage, getClientSecret } from "../utils/storage";
 
 export interface Card {
   id: string;
@@ -88,10 +88,11 @@ export function useGameState(socket: Socket | null) {
 
     listen("roomState", (state: RoomState) => {
       setRoomState((prevState) => {
-        // If we have cached images and the new state has empty deckImages,
-        // preserve our cached images (server sends empty during active game for efficiency)
+        // The server leaves the images out during a game: keep the ones we have.
+        // While the deck is being built, an empty list means an empty deck.
         if (
           prevState &&
+          state.phase !== "DECK_BUILDING" &&
           prevState.deckImages.length > 0 &&
           state.deckImages.length === 0
         ) {
@@ -152,7 +153,7 @@ export function useGameState(socket: Socket | null) {
     const clientId = storage.clientId.get();
     if (clientId && storage.hasJoined.get() && socket.connected) {
       console.log("Requesting fresh state after listener setup");
-      socket.emit("reconnect", { clientId });
+      socket.emit("reconnect", { clientId, secret: getClientSecret() });
     }
 
     // Enhanced error handling with severity-based auto-dismiss
@@ -232,16 +233,8 @@ export function useGameState(socket: Socket | null) {
       clientId,
       socketConnected: socket?.connected,
     });
-    if (!socket?.connected) {
-      console.error("Socket not connected!");
-      setError({
-        message: "Not connected to server. Please refresh the page.",
-        severity: "error",
-        code: "SOCKET_NOT_CONNECTED",
-      });
-      return;
-    }
-    socket.emit("join", { name, clientId });
+    // Not connected yet? The socket sends it as soon as it is
+    socket?.emit("join", { name, clientId, secret: getClientSecret() });
   };
 
   const joinSpectator = (clientId: string) => {
@@ -249,16 +242,7 @@ export function useGameState(socket: Socket | null) {
       clientId,
       socketConnected: socket?.connected,
     });
-    if (!socket?.connected) {
-      console.error("Socket not connected!");
-      setError({
-        message: "Not connected to server. Please refresh the page.",
-        severity: "error",
-        code: "SOCKET_NOT_CONNECTED",
-      });
-      return;
-    }
-    socket.emit("joinSpectator", { clientId });
+    socket?.emit("joinSpectator", { clientId, secret: getClientSecret() });
   };
 
   const setAllowPlayerUploads = (allow: boolean) => {

@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { nanoid } from 'nanoid';
-import { storage } from '../utils/storage';
+import { storage, getClientSecret } from '../utils/storage';
 import { IS_ONLINE } from '../online/access';
 import { WsSocket } from '../online/wsSocket';
 
@@ -77,7 +77,7 @@ export function useSocket() {
       // Only attempt reconnect if the player has actually joined before
       if (clientId && storage.hasJoined.get()) {
         console.log('Auto-reconnecting with clientId:', clientId);
-        newSocket.emit('reconnect', { clientId });
+        newSocket.emit('reconnect', { clientId, secret: getClientSecret() });
       }
 
       // Start latency measurement

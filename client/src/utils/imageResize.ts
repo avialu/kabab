@@ -69,106 +69,122 @@ async function validateImageMagicNumbers(file: File): Promise<boolean> {
   });
 }
 
+/** Why a photo was refused before uploading */
+export type ImageProblem = "tooBig" | "unsupported";
+
+export class ImageProblemError extends Error {
+  constructor(readonly problem: ImageProblem, message: string) {
+    super(message);
+  }
+}
+
 export async function resizeAndCompressImage(file: File): Promise<string> {
   return new Promise(async (resolve, reject) => {
     // Validate magic numbers first
     const isValidImage = await validateImageMagicNumbers(file);
     if (!isValidImage) {
       reject(
-        new Error(
+        new ImageProblemError(
+          "unsupported",
           "Invalid image format. Only JPEG, PNG, GIF, and WebP are supported."
         )
       );
       return;
     }
 
-    const reader = new FileReader();
+    // An object URL lets the browser read the file directly. A data URL would
+    // hold a big photo in memory as text, several times its size.
+    const url = URL.createObjectURL(file);
+    const img = new Image();
 
-    reader.onload = async (e) => {
-      const img = new Image();
-
-      img.onload = async () => {
-        try {
-          // Reject absurdly large images to prevent DOS
-          if (img.width > 10000 || img.height > 10000) {
-            reject(new Error("Image dimensions too large (max 10000x10000)"));
-            return;
-          }
-
-          // Calculate new dimensions
-          let width = img.width;
-          let height = img.height;
-
-          if (
-            width > IMAGE_CONSTANTS.MAX_DIMENSION ||
-            height > IMAGE_CONSTANTS.MAX_DIMENSION
-          ) {
-            if (width > height) {
-              height = (height / width) * IMAGE_CONSTANTS.MAX_DIMENSION;
-              width = IMAGE_CONSTANTS.MAX_DIMENSION;
-            } else {
-              width = (width / height) * IMAGE_CONSTANTS.MAX_DIMENSION;
-              height = IMAGE_CONSTANTS.MAX_DIMENSION;
-            }
-          }
-
-          // Create canvas
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            reject(new Error("Could not get canvas context"));
-            return;
-          }
-
-          // "load" can fire before a big photo is fully decoded (seen on
-          // iPhones): drawing then would save half a picture
-          await img.decode().catch(() => {});
-
-          // JPEG has no transparency: without this it would turn black
-          ctx.fillStyle = "#fff";
-          ctx.fillRect(0, 0, width, height);
-
-          // Draw image
-          ctx.drawImage(img, 0, 0, width, height);
-
-          // Try to compress to target size
-          let quality = IMAGE_CONSTANTS.INITIAL_QUALITY;
-          let result = canvas.toDataURL("image/jpeg", quality);
-
-          // Iteratively reduce quality if needed
-          while (
-            result.length >
-              IMAGE_CONSTANTS.TARGET_SIZE *
-                IMAGE_CONSTANTS.BASE64_SIZE_MULTIPLIER &&
-            quality > IMAGE_CONSTANTS.MIN_QUALITY
-          ) {
-            quality -= IMAGE_CONSTANTS.QUALITY_STEP;
-            result = canvas.toDataURL("image/jpeg", quality);
-          }
-
-          resolve(result);
-        } catch (error) {
-          reject(error);
+    img.onload = async () => {
+      try {
+        // More pixels than a phone can safely decode. Counted by area, so
+        // long panoramas are fine.
+        if (img.width * img.height > IMAGE_CONSTANTS.MAX_PIXELS) {
+          reject(new ImageProblemError("tooBig", "Image has too many pixels"));
+          return;
         }
-      };
 
-      img.onerror = () => {
-        reject(new Error("Failed to load image"));
-      };
+        // Calculate new dimensions
+        let width = img.width;
+        let height = img.height;
 
-      img.src = e.target?.result as string;
+        if (
+          width > IMAGE_CONSTANTS.MAX_DIMENSION ||
+          height > IMAGE_CONSTANTS.MAX_DIMENSION
+        ) {
+          if (width > height) {
+            height = (height / width) * IMAGE_CONSTANTS.MAX_DIMENSION;
+            width = IMAGE_CONSTANTS.MAX_DIMENSION;
+          } else {
+            width = (width / height) * IMAGE_CONSTANTS.MAX_DIMENSION;
+            height = IMAGE_CONSTANTS.MAX_DIMENSION;
+          }
+        }
+
+        // Create canvas
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Could not get canvas context"));
+          return;
+        }
+
+        // "load" can fire before a big photo is fully decoded (seen on
+        // iPhones): drawing then would save half a picture
+        await img.decode().catch(() => {});
+
+        // JPEG has no transparency: without this it would turn black
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+
+        // Draw image
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Try to compress to target size
+        let quality = IMAGE_CONSTANTS.INITIAL_QUALITY;
+        let result = canvas.toDataURL("image/jpeg", quality);
+
+        // Iteratively reduce quality if needed
+        while (
+          result.length >
+            IMAGE_CONSTANTS.TARGET_SIZE *
+              IMAGE_CONSTANTS.BASE64_SIZE_MULTIPLIER &&
+          quality > IMAGE_CONSTANTS.MIN_QUALITY
+        ) {
+          quality -= IMAGE_CONSTANTS.QUALITY_STEP;
+          result = canvas.toDataURL("image/jpeg", quality);
+        }
+
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     };
 
-    reader.onerror = () => {
-      reject(new Error("Failed to read file"));
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Failed to load image"));
     };
 
-    reader.readAsDataURL(file);
+    img.src = url;
   });
 }
+
+export interface ProcessedImage {
+  file: File;
+  imageData: string;
+  error?: string;
+  problem?: ImageProblem;
+}
+
+const isHeavy = (file: File) => file.size > IMAGE_CONSTANTS.HEAVY_FILE_SIZE;
 
 /**
  * Process multiple images in parallel batches
@@ -176,21 +192,30 @@ export async function resizeAndCompressImage(file: File): Promise<string> {
 export async function resizeAndCompressImages(
   files: File[],
   onProgress?: (completed: number, total: number, fileName: string) => void
-): Promise<Array<{ file: File; imageData: string; error?: string }>> {
-  const results: Array<{ file: File; imageData: string; error?: string }> = [];
+): Promise<ProcessedImage[]> {
+  const results: ProcessedImage[] = [];
 
-  // Process files in batches
-  for (let i = 0; i < files.length; i += IMAGE_CONSTANTS.PARALLEL_BATCH_SIZE) {
-    const batch = files.slice(
-      i,
-      Math.min(i + IMAGE_CONSTANTS.PARALLEL_BATCH_SIZE, files.length)
-    );
+  // Process files in batches. Big photos go one at a time: decoding several
+  // together can run a phone out of memory.
+  for (let i = 0; i < files.length; ) {
+    let size = 1;
+    if (!isHeavy(files[i])) {
+      while (
+        size < IMAGE_CONSTANTS.PARALLEL_BATCH_SIZE &&
+        i + size < files.length &&
+        !isHeavy(files[i + size])
+      ) {
+        size++;
+      }
+    }
+    const batch = files.slice(i, i + size);
+    i += size;
 
     const batchPromises = batch.map(async (file) => {
       // Validate file first
       const validationError = validateImageFile(file);
       if (validationError) {
-        return { file, imageData: "", error: validationError };
+        return { file, imageData: "", ...validationError };
       }
 
       try {
@@ -203,7 +228,8 @@ export async function resizeAndCompressImages(
       } catch (err) {
         const error =
           err instanceof Error ? err.message : "Failed to process image";
-        return { file, imageData: "", error };
+        const problem = err instanceof ImageProblemError ? err.problem : undefined;
+        return { file, imageData: "", error, problem };
       }
     });
 
@@ -245,15 +271,15 @@ export async function handleImageUploadEvent(
   }
 }
 
-export function validateImageFile(file: File): string | null {
+function validateImageFile(
+  file: File
+): { error: string; problem: ImageProblem } | null {
   if (!file.type.startsWith("image/")) {
-    return "File must be an image";
+    return { error: "File must be an image", problem: "unsupported" };
   }
 
   if (file.size > IMAGE_CONSTANTS.MAX_FILE_SIZE) {
-    return `File too large (max ${
-      IMAGE_CONSTANTS.MAX_FILE_SIZE / 1024 / 1024
-    }MB)`;
+    return { error: "File too large", problem: "tooBig" };
   }
 
   return null;

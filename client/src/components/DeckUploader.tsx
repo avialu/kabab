@@ -74,11 +74,8 @@ export function DeckUploader({
       title: t("deckUploader.deleteAllImages"),
       message: t("deckUploader.deleteAllConfirm", { count: myImages.length }),
       onConfirm: () => {
-        // Delete all images
-        myImages.forEach((img) => {
-          onDelete(img.id);
-        });
-        console.log("🗑️ Deleted all images");
+        if (socket) socket.emit("deleteMyImages");
+        else myImages.forEach((img) => onDelete(img.id)); // demo mode
       },
     });
   };

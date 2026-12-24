@@ -457,6 +457,7 @@ describe("ULTIMATE E2E: 20 Players, Complete Game Flow", () => {
           (p) => p.playerId !== storytellerId
         );
         let submitCount = 0;
+        const submittedCards = new Map<unknown, string>();
 
         for (const player of otherPlayers) {
           if (!player.hand || player.hand.length === 0) {
@@ -482,6 +483,7 @@ describe("ULTIMATE E2E: 20 Players, Complete Game Flow", () => {
               });
 
               const card = player.hand![0];
+              submittedCards.set(player.playerId, card.id);
               player.socket.emit("playerSubmitCard", { cardId: card.id });
             });
             submitCount++;
@@ -523,7 +525,7 @@ describe("ULTIMATE E2E: 20 Players, Complete Game Flow", () => {
         for (const player of otherPlayers) {
           try {
             const cardToVoteFor = revealedCards.find(
-              (c: any) => c.playerId !== player.playerId
+              (c: any) => c.cardId !== submittedCards.get(player.playerId)
             );
 
             if (!cardToVoteFor) {

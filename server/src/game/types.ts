@@ -26,6 +26,7 @@ export interface Player {
   score: number;
   tokenImage: string | null;
   lastSeen: number; // Timestamp for cleanup
+  secret: string | null; // Private to the player's browser, never sent to clients
   // Methods from Player class
   addCards(cards: Card[]): void;
   removeCard(cardId: string): Card | null;

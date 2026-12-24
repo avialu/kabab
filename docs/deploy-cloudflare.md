@@ -53,6 +53,9 @@ players, images and saved state. Rooms don't affect each other.
 - **Creator password** (`CREATOR_PASSWORD` secret): lets friends create their own rooms.
 - **Owner password** (`HOST_PASSWORD` secret): host in every room, can also create rooms, and is the
   only one who can manage the base deck.
+- **A player's seat** belongs to the browser that joined with it. Player ids are visible to everyone in
+  the room, so the browser also keeps a secret that the server checks when it reconnects.
+- **Whose card is whose** is sent to the phones only at the reveal, not during the vote.
 - Credentials are sent in the first WebSocket message, never in URLs.
 - **Password attempts** are limited to about 10 a minute for each IP address, right or wrong
   (`worker/src/passwordLimit.ts`). The limit is approximate, so still use long random passwords.

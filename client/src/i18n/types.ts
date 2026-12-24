@@ -110,6 +110,8 @@ export interface TranslationKeys {
     added: string;
     duplicates: string;
     failed: string;
+    tooBig: string;
+    unsupported: string;
     tooMany: string;
     nothing: string;
     cancel: string;

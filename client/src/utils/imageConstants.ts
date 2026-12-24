@@ -16,8 +16,14 @@ export const IMAGE_CONSTANTS = {
   /** Number of images to process in parallel */
   PARALLEL_BATCH_SIZE: 4,
 
-  /** Maximum file size before processing (10MB) */
-  MAX_FILE_SIZE: 10 * 1024 * 1024,
+  /** Maximum file size before processing (60MB: full-resolution phone photos) */
+  MAX_FILE_SIZE: 60 * 1024 * 1024,
+
+  /** Files above this are processed one at a time (8MB) */
+  HEAVY_FILE_SIZE: 8 * 1024 * 1024,
+
+  /** Most pixels an image may have (phone cameras reach 50 million, some 108) */
+  MAX_PIXELS: 120_000_000,
 
   /** Minimum quality threshold for compression (0-1) */
   MIN_QUALITY: 0.1,

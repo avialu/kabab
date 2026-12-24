@@ -220,10 +220,11 @@ export function UnifiedGamePage({
     };
   }, [socket]);
 
-  // Timeout fallback for loading states (5 seconds)
+  // Timeout fallback for loading states (5 seconds, counted once connected:
+  // a join pressed before that is sent when the connection opens)
   useEffect(() => {
     let timeout: NodeJS.Timeout | null = null;
-    if (isJoining || isJoiningSpectator || isStartingGame) {
+    if (isConnected && (isJoining || isJoiningSpectator || isStartingGame)) {
       timeout = setTimeout(() => {
         setIsJoining(false);
         setIsJoiningSpectator(false);
@@ -233,7 +234,7 @@ export function UnifiedGamePage({
     return () => {
       if (timeout) clearTimeout(timeout);
     };
-  }, [isJoining, isJoiningSpectator, isStartingGame]);
+  }, [isConnected, isJoining, isJoiningSpectator, isStartingGame]);
 
   // Reset local submission state when phase changes
   useEffect(() => {
@@ -533,7 +534,7 @@ export function UnifiedGamePage({
   useEffect(() => {
     if (!isDemoMode && isSpectator && socket?.connected && !isJoined) {
       // Auto-join spectator
-      socket.emit("joinSpectator", { clientId });
+      _onJoinSpectator(clientId);
       console.log("Auto-joining as spectator");
     }
   }, [isDemoMode, isSpectator, socket, isJoined, clientId]);

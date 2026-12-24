@@ -15,9 +15,13 @@ export function sanitizeString(str: string): string {
     .trim();
 }
 
+/** Private to the player's browser (the clientId is visible to everyone) */
+const secretSchema = z.string().min(16).max(64).optional();
+
 export const joinSchema = z.object({
   name: z.string().min(1).max(50).transform(sanitizeString),
   clientId: z.string(),
+  secret: secretSchema,
 });
 
 export const adminSetDeckModeSchema = z.object({
@@ -71,10 +75,12 @@ export const promotePlayerSchema = z.object({
 
 export const reconnectSchema = z.object({
   clientId: z.string(),
+  secret: secretSchema,
 });
 
 export const joinSpectatorSchema = z.object({
   clientId: z.string(),
+  secret: secretSchema,
 });
 
 export const adminSetAllowPlayerUploadsSchema = z.object({

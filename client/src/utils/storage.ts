@@ -5,8 +5,11 @@
  * All localStorage keys are defined here to prevent typos and inconsistencies.
  */
 
+import { nanoid } from "nanoid";
+
 const STORAGE_KEYS = {
   CLIENT_ID: "kabab-clientId",
+  CLIENT_SECRET: "kabab-clientSecret",
   HAS_JOINED: "kabab-hasJoined",
   IS_SPECTATOR: "kabab-isSpectator",
   PLAYER_LANGUAGE: "kabab-playerLanguage",
@@ -41,6 +44,30 @@ export const clientIdStorage = {
     }
   },
 };
+
+let clientSecret: string | null = null;
+
+/**
+ * Proves to the server that this browser owns its seat (the client id alone is
+ * visible to every player). Created once and kept on this device.
+ */
+export function getClientSecret(): string {
+  if (clientSecret) return clientSecret;
+  try {
+    clientSecret = localStorage.getItem(STORAGE_KEYS.CLIENT_SECRET);
+  } catch {
+    // storage blocked: use one for this page only
+  }
+  if (!clientSecret) {
+    clientSecret = nanoid(32);
+    try {
+      localStorage.setItem(STORAGE_KEYS.CLIENT_SECRET, clientSecret);
+    } catch {
+      // storage blocked
+    }
+  }
+  return clientSecret;
+}
 
 /**
  * Storage wrapper for hasJoined flag

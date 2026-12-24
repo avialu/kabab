@@ -6,6 +6,7 @@ A storytelling card game for 3 to 20 players. It is best with 4 to 6.
 
 - Whoever opens the game is the admin. They choose how many points win (30 unless changed) and start the game.
 - Players upload pictures to build the deck. The number needed grows with the players and the winning score: players × (6 + points to win ÷ 2) × 1.3, rounded up to the next ten. Three players going to 30 points need 90.
+- JPEG, PNG, WebP and GIF pictures up to 60 MB work. The phone shrinks them before uploading.
 - Online, the base deck adds missing pictures if the owner has filled one.
 - Everyone gets six cards.
 
