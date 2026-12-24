@@ -821,7 +821,7 @@ select {
   }
 
   .deck-stat-title {
-    font-size: 0.6rem;
+    font-size: 0.7rem;
   }
 
   .deck-stat-value {
@@ -829,7 +829,7 @@ select {
   }
 
   .deck-stat-subtitle {
-    font-size: 0.55rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -3570,7 +3570,7 @@ select {
 }
 
 .token-small .token-initials {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
 }
 
 .token-medium .token-initials {
@@ -3604,7 +3604,7 @@ select {
 }
 
 .upload-text {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   color: #fff;
   text-transform: uppercase;
@@ -5228,7 +5228,7 @@ select {
 }
 
 .card-voters-overlay .voters-title {
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: #bdc3c7;
   text-transform: uppercase;
@@ -5280,7 +5280,7 @@ select {
 
 .card-voters-overlay .voter-overflow .voter-img-fallback {
   background: rgba(50, 50, 70, 0.9);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
 }
 
 .my-card-badge {
@@ -6094,7 +6094,7 @@ select {
   }
 
   .card-voters-top .voters-label {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 
   /* Responsive styles for card reveal UI */
@@ -6122,7 +6122,7 @@ select {
   }
 
   .card-voters-overlay .voters-title {
-    font-size: 0.55rem;
+    font-size: 0.7rem;
   }
 
   .card .card-voters-overlay .voter-img {
@@ -6143,7 +6143,7 @@ select {
     min-height: 1.5rem;
     max-height: 1.5rem;
     border-width: 1.5px;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 
   /* Make modal popup full screen on mobile */
@@ -6479,7 +6479,7 @@ select {
   }
 
   .status-subtext {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 
   /* Keep 2-column grid on very small screens for maximum card size */
@@ -6612,11 +6612,11 @@ select {
   }
 
   .card-voters-top {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 
   .card-voters-top .voters-label {
-    font-size: 0.6rem;
+    font-size: 0.7rem;
   }
 
   /* Small mobile styles for card reveal UI */
@@ -6655,7 +6655,7 @@ select {
   }
 
   .card-voters-overlay .voters-title {
-    font-size: 0.5rem;
+    font-size: 0.7rem;
   }
 
   .card .card-voters-overlay .voter-img {
@@ -6676,7 +6676,7 @@ select {
     min-height: 1.25rem;
     max-height: 1.25rem;
     border-width: 1px;
-    font-size: 0.55rem;
+    font-size: 0.7rem;
   }
 
   .modal-close-button {
@@ -7823,4 +7823,66 @@ select {
     border-radius: 999px !important;
     white-space: nowrap;
   }
+}
+
+/* CLEAR OF EACH OTHER - nothing sits on top of something else */
+/* The board ends above the floating buttons (height set in UnifiedGamePage) */
+.game-state .game-board-visual {
+  padding-bottom: calc(var(--floating-buttons-height, 0px) + 2.75rem);
+}
+
+@media (max-width: 768px) {
+  .game-state .game-board-visual {
+    padding-bottom: calc(var(--floating-buttons-height, 0px) + 1.25rem);
+  }
+
+  /* These buttons take the whole row, where the latency is shown */
+  .game-state:has(.start-game-button, .continue-button, .force-button)
+    .latency-indicator-container {
+    display: none;
+  }
+
+  /* Titles and clues keep clear of the close button and the timer */
+  .modal-content .modal-header {
+    padding-inline: 3.75rem;
+    min-height: 3.75rem;
+  }
+
+  /* Panels without a title start below the close button */
+  .modal-content:has(> .modal-body):not(:has(> .modal-header)) {
+    padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+  }
+
+  [dir="rtl"] .modal-popup > .modal-close-button {
+    left: 0.5rem;
+  }
+}
+
+/* Big enough to tap */
+.admin-controls .btn-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.language-clear-override {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.language-clear-override::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.qr-copy-link,
+.upload-toast button {
+  min-height: 44px;
+}
+
+/* The chosen option in a group of buttons */
+button[aria-pressed="true"] {
+  outline: 3px solid #ffd54a;
+  outline-offset: 2px;
 }

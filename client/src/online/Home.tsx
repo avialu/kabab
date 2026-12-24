@@ -215,9 +215,23 @@ export function Home() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.passwordLabel}
                 className="input"
-                style={{ flex: 1, padding: "10px 12px", fontSize: 16 }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: "10px 12px",
+                  fontSize: 16,
+                  color: "#eee",
+                  background: "#2a2a3e",
+                  border: "2px solid #4a4a68",
+                  borderRadius: 8,
+                }}
               />
-              <button type="submit" className="btn btn-secondary" disabled={busy}>
+              <button
+                type="submit"
+                className="btn btn-secondary"
+                style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                disabled={busy}
+              >
                 {t.create}
               </button>
             </form>

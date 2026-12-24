@@ -99,6 +99,12 @@ export const en: TranslationKeys = {
     playerLanguageLabel: "Language",
   },
 
+  language: {
+    personal: "Your own choice",
+    usingDefault: "Same as the game",
+    useDefault: "Use the game's language",
+  },
+
   // Deck Uploader
   upload: {
     gettingPhotos: "Getting your photos…",
@@ -321,7 +327,7 @@ export const en: TranslationKeys = {
       "Make {name} the admin? You will become a regular player.",
     logoutWarningTitle: "Logout Warning",
     logoutWarningMessage:
-      "You have {count} uploaded image(s) in the deck. If you logout, these images will be permanently removed from the game. Are you sure you want to logout?",
+      "You have {count} uploaded image(s) in the deck. If you logout, these images move to the admin and stay in the deck. Are you sure you want to logout?",
     deleteImageTitle: "Delete Image",
     deleteImageMessage:
       "Are you sure you want to delete this image from the deck?",
@@ -338,6 +344,7 @@ export const en: TranslationKeys = {
 
   // Error Messages
   errors: {
+    kicked: "The admin removed you from the game.",
     nameTaken: "This name is already taken. Please choose a different name.",
     connectionLost: "Connection lost. Attempting to reconnect...",
     uploadFailed: "Failed to upload image. Please try again.",

@@ -301,7 +301,8 @@ export function DeckUploader({
         isOpen={confirmModal.isOpen}
         title={confirmModal.title}
         message={confirmModal.message}
-        confirmText="Confirm"
+        confirmText={t("common.confirm")}
+        cancelText={t("common.cancel")}
         confirmVariant="success"
         onConfirm={confirmModal.onConfirm}
         onCancel={() => setConfirmModal({ ...confirmModal, isOpen: false })}

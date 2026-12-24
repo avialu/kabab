@@ -29,4 +29,6 @@ On the server side, `worker/src/wsIo.ts` plays the same role, so `gameHandlers.t
 
 One page, `UnifiedGamePage`, covers joining, the lobby and the game. The board stays in the background, and each phase opens its own panel over it. The server owns the state: the client shows what it receives and sends the player's choices.
 
+The board always ends above the floating buttons: the page measures them and passes their height to the CSS. Players on the same square are placed side by side and shrink to fit it. On phones, a panel's title keeps clear of the close button and the timer.
+
 Texts are in `client/src/i18n/`, with one file for each language and a shared type, so a missing text fails the build.

@@ -4,8 +4,8 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: string;
-  confirmText?: string;
-  cancelText?: string;
+  confirmText: string;
+  cancelText: string;
   confirmVariant?: "primary" | "danger" | "success";
   onConfirm: () => void;
   onCancel: () => void;
@@ -27,6 +27,7 @@ interface ConfirmModalProps {
  *   title="Confirm Logout"
  *   message="You have 5 uploaded images. Are you sure?"
  *   confirmText="Logout"
+ *   cancelText="Cancel"
  *   onConfirm={handleLogout}
  *   onCancel={() => setShowConfirm(false)}
  * />
@@ -35,8 +36,8 @@ export function ConfirmModal({
   isOpen,
   title,
   message,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   confirmVariant = "success",
   onConfirm,
   onCancel,

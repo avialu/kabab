@@ -9,6 +9,7 @@
  */
 
 import { Language } from '../i18n/types';
+import type { TranslateFunction } from '../i18n';
 
 interface LanguageSelectorProps {
   value: Language;
@@ -18,6 +19,7 @@ interface LanguageSelectorProps {
   showOverrideToggle?: boolean;
   hasOverride?: boolean;
   onClearOverride?: () => void;
+  t: TranslateFunction;
 }
 
 export function LanguageSelector({
@@ -28,6 +30,7 @@ export function LanguageSelector({
   showOverrideToggle = false,
   hasOverride = false,
   onClearOverride,
+  t,
 }: LanguageSelectorProps) {
   const languages: { code: Language; flag: string; name: string }[] = [
     { code: 'en', flag: '🇺🇸', name: 'English' },
@@ -53,12 +56,13 @@ export function LanguageSelector({
         <div className="language-status">
           {hasOverride ? (
             <span className="language-status-badge override">
-              Personal preference
+              {t("language.personal")}
               {onClearOverride && (
                 <button
                   className="language-clear-override"
                   onClick={onClearOverride}
-                  title="Use game default"
+                  title={t("language.useDefault")}
+                  aria-label={t("language.useDefault")}
                 >
                   ✕
                 </button>
@@ -66,7 +70,7 @@ export function LanguageSelector({
             </span>
           ) : (
             <span className="language-status-badge default">
-              Using game default
+              {t("language.usingDefault")}
               {roomDefault && roomDefault !== value && (
                 <span className="language-hint"> ({roomDefault})</span>
               )}

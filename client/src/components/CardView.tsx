@@ -174,7 +174,7 @@ export function CardView({
                       {owner.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
-                  <span className="owner-name">{owner.name}</span>
+                  <span className="owner-name" dir="auto">{owner.name}</span>
                 </div>
                 {scoreDeltas && (
                   <span

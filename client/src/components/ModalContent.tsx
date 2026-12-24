@@ -13,6 +13,7 @@ import {
   TableIntroInfo,
   isMobileLayout,
 } from "../components/RoundCards";
+import { getDeckShortfall } from "../utils/imageConstants";
 import { DeckUploader } from "../components/DeckUploader";
 import { ProfileImageUpload } from "../components/ProfileImageUpload";
 import { LanguageSelector } from "../components/LanguageSelector";
@@ -180,6 +181,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
     onSetBoardBackground(null);
   };
 
+  const { stillMissing } = getDeckShortfall(roomState);
   const header = null;
 
   const footer = (
@@ -228,6 +230,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                       roomState.players.findIndex((p) => p.id === player.id)
                     )}
                     size="small"
+                    t={t}
                   />
                 ) : (
                   <PlayerToken
@@ -342,12 +345,12 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
         {/* Online mode: replace the invitation link (host device only) */}
         {isAdmin && <InviteLinkSettings language={getLanguage(roomState.language)} />}
 
-        <HomeLink language={roomState.language} />
+        <HomeLink language={getLanguage(roomState.language)} />
 
         {/* Online mode: permanent base deck (host device only) */}
         {isAdmin && (
           <BaseDeckSettings
-            language={roomState.language}
+            language={getLanguage(roomState.language)}
             baseDeckSize={roomState.baseDeckSize ?? 0}
             deckSize={roomState.deckSize}
           />
@@ -464,6 +467,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                   roomState.boardPattern === "snake" ? "primary" : "secondary"
                 }
                 size="small"
+                aria-pressed={roomState.boardPattern === "snake"}
                 onClick={() => onSetBoardPattern("snake")}
               >
                 🐍 {t("lobby.patternSnake")}
@@ -473,6 +477,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                   roomState.boardPattern === "spiral" ? "primary" : "secondary"
                 }
                 size="small"
+                aria-pressed={roomState.boardPattern === "spiral"}
                 onClick={() => onSetBoardPattern("spiral")}
               >
                 🐌 {t("lobby.patternSpiral")}
@@ -512,6 +517,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                     roomState.winTarget === target ? "primary" : "secondary"
                   }
                   size="small"
+                  aria-pressed={roomState.winTarget === target}
                   onClick={() => onSetWinTarget(target)}
                 >
                   {t("lobby.pointsLabel", { points: target })}
@@ -561,6 +567,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                 value={roomState.language}
                 onChange={onSetLanguage}
                 isAdmin={true}
+                t={t}
               />
             </div>
           )}
@@ -584,6 +591,7 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
                 }}
                 roomDefault={roomState.language}
                 isAdmin={false}
+                t={t}
                 showOverrideToggle={true}
                 hasOverride={hasPlayerLanguageOverride()}
                 onClearOverride={() => {
@@ -598,7 +606,11 @@ export function LobbyModal(props: LobbyModalProps): ModalContentResult {
         {!isSpectator && (
           <p style={{ color: "#95a5a6", marginTop: "1rem" }}>
             {isAdmin
-              ? t("lobby.readyToStart")
+              ? roomState.players.length < 3
+                ? t("status.waitingForPlayers")
+                : stillMissing > 0
+                ? t("status.needMoreImages", { count: stillMissing })
+                : t("lobby.readyToStart")
               : t("lobby.waitingForAdminName", {
                   name:
                     roomState.players.find((p) => p.isAdmin)?.name || "admin",
