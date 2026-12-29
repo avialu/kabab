@@ -4,6 +4,10 @@ A multiplayer card game for phones, played with your own pictures. One player gi
 
 Players join from a link or a QR code. There is nothing to install and no account to create.
 
+**Play it: https://dixit.avia-lurie.workers.dev** (English and Hebrew). You need at least three players, each on their own phone. Add your own pictures, and the game fills in the rest from a shared deck. An open game closes after three hours, and only a few can run at once.
+
+Built with TypeScript, React, Vite, Express, Socket.IO, Zod, Cloudflare Workers and Durable Objects, and Vitest. To see the screens without other players, run the [demo on your computer](#run-it).
+
 | Give a clue | Find the card | See who voted for what | In Hebrew |
 |---|---|---|---|
 | <img src="docs/screenshots/storyteller.png" width="200" alt="The storyteller picks one of six cards and types a clue"> | <img src="docs/screenshots/voting.png" width="200" alt="Voting for the card that belongs to the storyteller"> | <img src="docs/screenshots/results.png" width="200" alt="Round results with each player's card, votes and points"> | <img src="docs/screenshots/voting-hebrew.png" width="200" alt="The voting screen in Hebrew, right to left"> |
@@ -45,7 +49,7 @@ The server prints an address that phones on the same Wi-Fi can open. If they can
 
 **To look at the screens without other players:** run `npm run dev` and open `http://localhost:5174/demo`. The sample cards there load from picsum.photos.
 
-A game needs at least three players and a deck of pictures. No pictures come with the project, so you add your own.
+A game needs at least three players and a deck of pictures. No pictures come with the code, so in your own copy you add them.
 
 ## Check
 
@@ -56,10 +60,6 @@ npm run typecheck:worker
 ```
 
 GitHub runs the same checks on every pull request and on every push to `main` (`.github/workflows/checks.yml`).
-
-## Built with
-
-TypeScript, React, Vite, Express, Socket.IO, Cloudflare Workers and Durable Objects, Vitest.
 
 ## Credits
 
