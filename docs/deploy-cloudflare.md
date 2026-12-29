@@ -51,11 +51,11 @@ players, images and saved state. Rooms don't affect each other.
 - **Room host**: whoever created the room (the browser keeps a host token). Only the host can be
   the game admin and replace the invitation link.
 - **Creator password** (`CREATOR_PASSWORD` secret): lets friends create rooms without the limits of
-  an open game, and with the base deck. It is typed once per device.
+  an open game. It is typed once per device.
 - **Open games** are created without a password, by anyone. Free plan limits are shared by the
   whole account, so they are kept small: 3 at once, 18 hours in total in any 24, and each closes
   after 3 hours, or after 1 hour with nobody connected. Each can store 100 MB of images and take
-  500 uploads. They don't use the base deck. The limits are at the top of `worker/src/OpenGames.ts`
+  500 uploads. They use the base deck too, so put only pictures there that anyone may see. The limits are at the top of `worker/src/OpenGames.ts`
   and `worker/src/GameRoom.ts`.
 - **Owner password** (`HOST_PASSWORD` secret): host in every room, can also create rooms, and is the
   only one who can manage the base deck.

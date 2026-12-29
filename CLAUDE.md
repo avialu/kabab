@@ -25,5 +25,5 @@ A multiplayer card game for phones. Start with `README.md` and `docs/architectur
 ## Product decisions
 - A game exists only from when someone creates it until it is closed. One game per host, rematch in the same room.
 - Joining needs the room's invitation link. Anyone can create an open game, within limits that protect the free plan (`worker/src/OpenGames.ts`). Never loosen them without the owner.
-- Open games never use the base deck: its pictures belong to the site owner. The creator password gives a game with the base deck and without the limits.
+- Open games use the base deck too, so anyone can see its pictures (the owner's choice). Only the owner password can change it. The creator password gives a game without the limits.
 - The base deck fills in missing images at game start, with a note to the players.

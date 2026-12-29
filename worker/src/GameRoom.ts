@@ -144,7 +144,7 @@ export class GameRoom extends DurableObject<Env> {
       this.cleanupDisconnected = handlers.cleanupDisconnected;
       handlers.resumePhaseTimer();
       try {
-        await this.readBaseDeckSize();
+        this.baseDeckSize = await this.baseDeck().count();
       } catch (err) {
         console.error("Could not read base deck size", err);
       }
@@ -292,7 +292,6 @@ export class GameRoom extends DurableObject<Env> {
     if (open) {
       this.openUntil = Date.now() + OPEN_GAME_MAX_MS;
       this.setMeta("openUntil", String(this.openUntil));
-      this.baseDeckSize = 0;
     }
     await this.setCleanupAlarm();
     return true;
@@ -602,13 +601,8 @@ export class GameRoom extends DurableObject<Env> {
     }, 500);
   }
 
-  /** Open games never use the base deck: its pictures belong to the site owner */
-  private async readBaseDeckSize(): Promise<void> {
-    this.baseDeckSize = this.openUntil ? 0 : await this.baseDeck().count();
-  }
-
   private async refreshBaseDeckSize(): Promise<void> {
-    await this.readBaseDeckSize();
+    this.baseDeckSize = await this.baseDeck().count();
     this.scheduleBaseDeckBroadcast();
   }
 
