@@ -20,6 +20,7 @@ On the server side, `worker/src/wsIo.ts` plays the same role, so `gameHandlers.t
 
 - `GameRoom` is a Durable Object, one for each game. It holds the game in memory, saves it to its own SQLite storage after changes, and stores the uploaded images.
 - `BaseDeck` is a single Durable Object with a permanent set of images. It fills a deck that is too small when a game starts.
+- `OpenGames` is a single Durable Object that limits how many games are created without a password, and for how long.
 - `index.ts` routes requests to the right room and creates new ones.
 - `passwordLimit.ts` limits password attempts for each IP address.
 

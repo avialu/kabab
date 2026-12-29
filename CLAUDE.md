@@ -4,7 +4,7 @@ A multiplayer card game for phones. Start with `README.md` and `docs/architectur
 
 ## Where things live
 - `server/src/game/`, `server/src/gameHandlers.ts`: game logic, shared by the home-network and online versions.
-- `worker/src/`: the online server (Durable Objects `GameRoom`, `BaseDeck`).
+- `worker/src/`: the online server (Durable Objects `GameRoom`, `BaseDeck`, `OpenGames`).
 - `client/src/`: React client. Texts in `client/src/i18n/`: update `he.ts` and `en.ts` together.
 
 ## Check
@@ -24,5 +24,6 @@ A multiplayer card game for phones. Start with `README.md` and `docs/architectur
 
 ## Product decisions
 - A game exists only from when someone creates it until it is closed. One game per host, rematch in the same room.
-- Joining needs the room's invitation link. Creating needs a password.
+- Joining needs the room's invitation link. Anyone can create an open game, within limits that protect the free plan (`worker/src/OpenGames.ts`). Never loosen them without the owner.
+- Open games never use the base deck: its pictures belong to the site owner. The creator password gives a game with the base deck and without the limits.
 - The base deck fills in missing images at game start, with a note to the players.

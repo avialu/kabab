@@ -22,14 +22,17 @@
   "durable_objects": {
     "bindings": [
       { "name": "GAME_ROOM", "class_name": "GameRoom" },
-      { "name": "BASE_DECK", "class_name": "BaseDeck" }
+      { "name": "BASE_DECK", "class_name": "BaseDeck" },
+      { "name": "OPEN_GAMES", "class_name": "OpenGames" }
     ]
   },
   "migrations": [
     // SQLite-backed Durable Objects are available on the Workers Free plan
     { "tag": "v1", "new_sqlite_classes": ["GameRoom"] },
     // Permanent base deck shared by all games
-    { "tag": "v2", "new_sqlite_classes": ["BaseDeck"] }
+    { "tag": "v2", "new_sqlite_classes": ["BaseDeck"] },
+    // Limits on games created without a password
+    { "tag": "v3", "new_sqlite_classes": ["OpenGames"] }
   ],
   // Password attempts per IP address (worker/src/passwordLimit.ts)
   "ratelimits": [

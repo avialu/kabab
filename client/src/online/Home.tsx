@@ -3,9 +3,10 @@ import { access } from "./access";
 
 /**
  * Online mode home page (/):
- *  - "New game": creates a separate room (needs the creator password once;
- *    it's remembered on this device). Whoever creates a room is its host.
+ *  - "New game": creates a separate room. Whoever creates a room is its host.
  *    One game per host: starting a new one closes the one you're hosting.
+ *    Without a password the game is open to anyone and has limits. The creator
+ *    password (typed once, remembered on this device) removes them.
  *  - "Your game": the last game this device created or joined, to go back to
  *    (and, for its host, to close it).
  * Every room is independent: its own link, players, images and settings.
@@ -27,6 +28,9 @@ export function Home() {
         title: "🎨 קבב",
         newGame: "➕ משחק חדש",
         newGameHint: "כל משחק נפרד: קישור, שחקנים ותמונות משלו.",
+        openHint: "המשחק פתוח עד 3 שעות, ואז הוא נסגר והתמונות נמחקות.",
+        havePassword: "יש לי סיסמת יוצר",
+        noPlaces: "כל המקומות תפוסים כרגע. נסו שוב מאוחר יותר.",
         passwordLabel: "סיסמת יוצר",
         create: "צור משחק",
         wrongPassword: "הסיסמה לא נכונה.",
@@ -48,6 +52,9 @@ export function Home() {
         title: "🎨 Kabab",
         newGame: "➕ New game",
         newGameHint: "Every game is separate: its own link, players and images.",
+        openHint: "The game stays open for up to 3 hours, then it closes and its images are deleted.",
+        havePassword: "I have a creator password",
+        noPlaces: "All places are taken right now. Please try again later.",
         passwordLabel: "Creator password",
         create: "Create game",
         wrongPassword: "Wrong password.",
@@ -69,17 +76,21 @@ export function Home() {
   const current = rooms[0];
   const hostsCurrent = !!current && access.isHost(current.id);
 
-  const createGame = async (pw: string) => {
+  // Shown when this device has no saved password
+  const [hasPassword, setHasPassword] = useState(() => !!access.getCreatorPassword());
+
+  const createGame = async (pw: string | null) => {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/rooms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: pw }),
+        body: JSON.stringify(pw ? { password: pw } : {}),
       });
       if (res.status === 401) {
         access.setCreatorPassword(null);
+        setHasPassword(false);
         setNeedPassword(true);
         setError(t.wrongPassword);
         return;
@@ -88,9 +99,13 @@ export function Home() {
         setError(t.tooMany);
         return;
       }
+      if (res.status === 503) {
+        setError(t.noPlaces);
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       const { roomId, hostToken } = (await res.json()) as { roomId: string; hostToken: string };
-      access.setCreatorPassword(pw);
+      if (pw) access.setCreatorPassword(pw);
       access.setHostToken(roomId, hostToken);
       access.rememberRoom(roomId);
       window.location.href = `/r/${roomId}`;
@@ -119,7 +134,7 @@ export function Home() {
     setRooms(access.listRooms());
   };
 
-  const onNewGame = async () => {
+  const onNewGame = async (pw: string | null) => {
     // One game per host: a new one closes the one you're hosting now
     if (current && hostsCurrent) {
       if (!window.confirm(t.confirmReplace)) return;
@@ -127,9 +142,7 @@ export function Home() {
       await closeGame(current.id);
       setBusy(false);
     }
-    const saved = access.getCreatorPassword();
-    if (saved) void createGame(saved);
-    else setNeedPassword(true);
+    void createGame(pw);
   };
 
   const onCloseCurrent = async () => {
@@ -195,17 +208,39 @@ export function Home() {
             className="btn btn-primary"
             style={{ width: "100%", padding: "14px", fontSize: 18 }}
             disabled={busy}
-            onClick={() => void onNewGame()}
+            onClick={() => void onNewGame(access.getCreatorPassword())}
           >
             {t.newGame}
           </button>
           <p style={{ fontSize: "0.85rem", opacity: 0.75, marginBottom: 0 }}>{t.newGameHint}</p>
+          {!hasPassword && (
+            <p style={{ fontSize: "0.85rem", opacity: 0.75, marginBottom: 0 }}>{t.openHint}</p>
+          )}
+          {!hasPassword && !needPassword && (
+            <button
+              type="button"
+              onClick={() => setNeedPassword(true)}
+              style={{
+                minHeight: 44,
+                padding: 0,
+                background: "none",
+                border: "none",
+                color: "inherit",
+                font: "inherit",
+                fontSize: "0.85rem",
+                textDecoration: "underline",
+                cursor: "pointer",
+              }}
+            >
+              {t.havePassword}
+            </button>
+          )}
           {needPassword && (
             <form
               style={{ display: "flex", gap: 8, marginTop: 12 }}
               onSubmit={(e) => {
                 e.preventDefault();
-                if (password.trim()) void createGame(password.trim());
+                if (password.trim()) void onNewGame(password.trim());
               }}
             >
               <input

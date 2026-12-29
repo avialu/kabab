@@ -34,16 +34,18 @@ import {
 } from "./blobStore.js";
 import { sha256Hex, type BaseDeck } from "./BaseDeck.js";
 import { passwordAttemptAllowed } from "./passwordLimit.js";
+import { OPEN_GAME_MAX_MS, OPEN_GAMES_NAME, type OpenGames } from "./OpenGames.js";
 
 export interface Env {
   GAME_ROOM: DurableObjectNamespace<GameRoom>;
   BASE_DECK: DurableObjectNamespace<BaseDeck>;
+  OPEN_GAMES: DurableObjectNamespace<OpenGames>;
   ASSETS: Fetcher;
   /** Limits password attempts per IP address (see passwordLimit.ts) */
   PASSWORD_LIMITER: RateLimit;
   /** Secret: the site owner's password (host in every game, manages the base deck) */
   HOST_PASSWORD?: string;
-  /** Secret: password that lets friends create their own games */
+  /** Secret: password that lets friends create games without the open-game limits */
   CREATOR_PASSWORD?: string;
 }
 
@@ -63,6 +65,15 @@ export const ROOM_ID_RE = /^[a-z0-9]{4,16}$/;
  * cleans up the ones that were left open.
  */
 const ROOM_IDLE_TTL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Limits of an open game (created without a password). They keep strangers from
+ * using up the free plan's daily limits, which all games share.
+ */
+const OPEN_IDLE_TTL_MS = 60 * 60 * 1000;
+const OPEN_SAVE_DEBOUNCE_MS = 5000;
+const OPEN_MAX_STORED_BYTES = 100 * 1024 * 1024;
+const OPEN_MAX_UPLOADS = 500;
 
 /** Events whose `imageData` field is converted to a stored image reference */
 const IMAGE_EVENTS = new Set(["uploadImage", "uploadTokenImage", "adminSetBoardBackground"]);
@@ -99,6 +110,9 @@ export class GameRoom extends DurableObject<Env> {
   private joinKey!: string;
   private origin = "";
   private roomId: string | null = null;
+  /** When an open game must end; null for a game created with a password */
+  private openUntil: number | null = null;
+  private uploads = 0;
   private lastAlarmSet = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private lastGc = 0;
@@ -116,6 +130,8 @@ export class GameRoom extends DurableObject<Env> {
       this.joinKey = this.getMeta("joinKey") ?? this.setMeta("joinKey", randomToken());
       this.origin = this.getMeta("origin") ?? "";
       this.roomId = this.getMeta("roomId");
+      const openUntil = this.getMeta("openUntil");
+      this.openUntil = openUntil ? Number(openUntil) : null;
       this.gameManager = this.loadGame();
       const handlers = attachGameHandlers(this.io, this.gameManager, () => this.serverUrl(), {
         decorateRoomState: (rs) => {
@@ -128,7 +144,7 @@ export class GameRoom extends DurableObject<Env> {
       this.cleanupDisconnected = handlers.cleanupDisconnected;
       handlers.resumePhaseTimer();
       try {
-        this.baseDeckSize = await this.baseDeck().count();
+        await this.readBaseDeckSize();
       } catch (err) {
         console.error("Could not read base deck size", err);
       }
@@ -171,7 +187,7 @@ export class GameRoom extends DurableObject<Env> {
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
       this.save();
-    }, SAVE_DEBOUNCE_MS);
+    }, this.openUntil ? OPEN_SAVE_DEBOUNCE_MS : SAVE_DEBOUNCE_MS);
   }
 
   private save(): void {
@@ -182,10 +198,8 @@ export class GameRoom extends DurableObject<Env> {
         this.cleanupDisconnected(MAX_DISCONNECT_TIME_MS);
       }
       // Clean-up timer: pushed back while the room is in use
-      if (this.roomId && now - this.lastAlarmSet > 60 * 60 * 1000) {
-        this.lastAlarmSet = now;
-        void this.ctx.storage.setAlarm(now + ROOM_IDLE_TTL_MS);
-      }
+      const alarmEvery = this.openUntil ? 5 * 60 * 1000 : 60 * 60 * 1000;
+      if (this.roomId && now - this.lastAlarmSet > alarmEvery) void this.setCleanupAlarm();
       const json = serializeGame(this.gameManager);
       this.blobs.write("snapshot", new TextEncoder().encode(json));
       if (this.gcRequested || now - this.lastGc > GC_INTERVAL_MS) {
@@ -215,10 +229,23 @@ export class GameRoom extends DurableObject<Env> {
     }
   }
 
+  /** May this game store another image? Only open games are limited. */
+  private hasRoomForImage(): boolean {
+    if (!this.openUntil) return true;
+    const { total } = this.sql
+      .exec<{ total: number }>(`SELECT COALESCE(SUM(size), 0) AS total FROM images`)
+      .one();
+    return (
+      this.uploads < OPEN_MAX_UPLOADS &&
+      total + GAME_CONSTANTS.MAX_IMAGE_SIZE <= OPEN_MAX_STORED_BYTES
+    );
+  }
+
   /** Store an uploaded data-URL image and return its "/img/<room>/<id>" reference */
   private storeImage(dataUrl: string): string | null {
     const decoded = decodeImageDataUrl(dataUrl, GAME_CONSTANTS.MAX_IMAGE_SIZE);
     if (!decoded) return null;
+    this.uploads++;
     const id = randomToken(16);
     this.blobs.write(`img:${id}`, decoded.bytes);
     this.sql.exec(
@@ -248,30 +275,47 @@ export class GameRoom extends DurableObject<Env> {
       : "";
   }
 
-  /** Is this a real game (created with the creator password and not closed)? */
+  /** Is this a real game (created and not closed)? */
   private exists(): boolean {
     return this.getMeta("created") !== null;
   }
 
   /**
-   * Called (over RPC) by the Worker when someone with the creator password
-   * makes a new game. Returns false if this room id is already taken.
+   * Called (over RPC) by the Worker when someone makes a new game. `open`: it was
+   * made without a password. Returns false if this room id is already taken.
    */
-  async createRoom(roomId: string, hostToken: string): Promise<boolean> {
+  async createRoom(roomId: string, hostToken: string, open: boolean): Promise<boolean> {
     if (this.getMeta("created") !== null || !ROOM_ID_RE.test(roomId)) return false;
     this.roomId = this.setMeta("roomId", roomId);
     this.setMeta("hostToken", hostToken);
     this.setMeta("created", String(Date.now()));
-    this.lastAlarmSet = Date.now();
-    await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE_TTL_MS);
+    if (open) {
+      this.openUntil = Date.now() + OPEN_GAME_MAX_MS;
+      this.setMeta("openUntil", String(this.openUntil));
+      this.baseDeckSize = 0;
+    }
+    await this.setCleanupAlarm();
     return true;
+  }
+
+  /** Wake up when the room has been idle for long enough, or an open game must end */
+  private async setCleanupAlarm(): Promise<void> {
+    const now = Date.now();
+    this.lastAlarmSet = now;
+    await this.ctx.storage.setAlarm(
+      this.openUntil ? Math.min(now + OPEN_IDLE_TTL_MS, this.openUntil) : now + ROOM_IDLE_TTL_MS
+    );
   }
 
   /** Clean-up: delete a room (game, images, everything) nobody used for a while */
   async alarm(): Promise<void> {
     if (!this.roomId) return;
+    if (this.openUntil && Date.now() >= this.openUntil) {
+      await this.closeNow();
+      return;
+    }
     if (this.io.size > 0) {
-      await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE_TTL_MS);
+      await this.setCleanupAlarm();
       return;
     }
     console.log(`Deleting idle room ${this.roomId}`);
@@ -313,10 +357,19 @@ export class GameRoom extends DurableObject<Env> {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
+    if (this.openUntil && this.roomId) {
+      try {
+        await this.env.OPEN_GAMES.get(this.env.OPEN_GAMES.idFromName(OPEN_GAMES_NAME)).release(this.roomId);
+      } catch (err) {
+        // Its place frees itself at the game's latest end time
+        console.error("Could not release the open game", err);
+      }
+    }
     await this.ctx.storage.deleteAll();
     // Empty tables again, so later requests get a clean "room not found"
     this.initStorage();
     this.roomId = null;
+    this.openUntil = null;
     // Drop everything held in memory too (game, timers): the next request
     // starts a fresh instance, which finds no room.
     setTimeout(() => {
@@ -549,8 +602,13 @@ export class GameRoom extends DurableObject<Env> {
     }, 500);
   }
 
+  /** Open games never use the base deck: its pictures belong to the site owner */
+  private async readBaseDeckSize(): Promise<void> {
+    this.baseDeckSize = this.openUntil ? 0 : await this.baseDeck().count();
+  }
+
   private async refreshBaseDeckSize(): Promise<void> {
-    this.baseDeckSize = await this.baseDeck().count();
+    await this.readBaseDeckSize();
     this.scheduleBaseDeckBroadcast();
   }
 
@@ -646,6 +704,18 @@ export class GameRoom extends DurableObject<Env> {
     // Keep image bytes out of the game state: store them, pass a reference
     if (IMAGE_EVENTS.has(event) && data && typeof data.imageData === "string") {
       if (data.imageData.startsWith("data:")) {
+        if (!this.hasRoomForImage()) {
+          const message =
+            this.gameManager.getRoomState().language === "he"
+              ? "אין יותר מקום לתמונות במשחק הזה"
+              : "This game has no room for more images";
+          if (event === "uploadImage") {
+            conn.emit("uploadImageAck", { success: false, error: message, uploadId: data.uploadId });
+          } else {
+            conn.emit("validationError", { message, code: "IMAGE_STORAGE_FULL", severity: "warning" });
+          }
+          return;
+        }
         const ref = this.storeImage(data.imageData);
         if (ref) {
           data = { ...data, imageData: ref };

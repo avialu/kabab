@@ -35,14 +35,14 @@ into it, view and delete images. Identical images are stored once.
 Every game is a separate room with its own Durable Object: its own invitation link,
 players, images and saved state. Rooms don't affect each other.
 
-- **Home page (`/`)**: "New game" creates a room (needs the creator password once per
-  device) and opens it. One game per host: a new game closes the one you're hosting.
+- **Home page (`/`)**: "New game" creates a room and opens it. No password is needed. One game per host: a new game closes the one you're hosting.
   "Your game" goes back to the last game this device created or joined.
 - **A room** lives at `/r/<room>`; the invitation link is `/r/<room>?k=<key>` (QR code in the game).
 - **When the game is over** the host either plays again (rematch, same room) or presses
   **Close the room** (end-of-game screen, lobby menu, or home page): everyone is sent home and
   the room is deleted with its images.
 - Rooms left open with nobody connected for **24 hours** are deleted automatically.
+  Open games (see below) are deleted sooner.
   There is no permanent game: a game exists only between "New game" and closing it.
 
 ## Who can get in
@@ -50,7 +50,13 @@ players, images and saved state. Rooms don't affect each other.
 - **Players** need the room's invitation link. Without it they only see a "this game is private" screen.
 - **Room host**: whoever created the room (the browser keeps a host token). Only the host can be
   the game admin and replace the invitation link.
-- **Creator password** (`CREATOR_PASSWORD` secret): lets friends create their own rooms.
+- **Creator password** (`CREATOR_PASSWORD` secret): lets friends create rooms without the limits of
+  an open game, and with the base deck. It is typed once per device.
+- **Open games** are created without a password, by anyone. Free plan limits are shared by the
+  whole account, so they are kept small: 3 at once, 18 hours in total in any 24, and each closes
+  after 3 hours, or after 1 hour with nobody connected. Each can store 100 MB of images and take
+  500 uploads. They don't use the base deck. The limits are at the top of `worker/src/OpenGames.ts`
+  and `worker/src/GameRoom.ts`.
 - **Owner password** (`HOST_PASSWORD` secret): host in every room, can also create rooms, and is the
   only one who can manage the base deck.
 - **A player's seat** belongs to the browser that joined with it. Player ids are visible to everyone in
@@ -69,7 +75,7 @@ players, images and saved state. Rooms don't affect each other.
 4. After the first deploy: Worker → Settings → Variables and Secrets → Add →
    type **Secret**, name `HOST_PASSWORD`, value = your owner password → Deploy.
 5. Same place, another **Secret**: `CREATOR_PASSWORD` = the password you give friends who may
-   create games → Deploy.
+   create games without limits → Deploy.
 
 Cloudflare deploys every push to `main` and doesn't wait for the GitHub checks, so merge a pull
 request only after its checks pass.
